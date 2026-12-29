@@ -1,5 +1,7 @@
 package com.thinklab.domain.exception;
 
+import com.thinklab.kit.domain.BusinessException;
+
 /**
  * Domain Exception: a {@code REQUESTER} tried to use the problem service (ADR-032). Problems are the IT staff's root-cause work; a
  * requester has no part in it, so every route refuses them.
