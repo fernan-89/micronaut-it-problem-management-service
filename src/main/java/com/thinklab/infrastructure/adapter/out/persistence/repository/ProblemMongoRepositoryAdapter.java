@@ -1,10 +1,7 @@
 package com.thinklab.infrastructure.adapter.out.persistence.repository;
 
-import com.mongodb.ConnectionString;
-import com.mongodb.MongoClientSettings;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
-import com.mongodb.reactivestreams.client.MongoClient;
 import com.mongodb.reactivestreams.client.MongoCollection;
 import com.thinklab.domain.exception.InvalidProblemStatusException;
 import com.thinklab.domain.exception.ProblemNotFoundException;
@@ -17,11 +14,8 @@ import com.thinklab.infrastructure.adapter.out.persistence.entity.ProblemDocumen
 import com.thinklab.infrastructure.adapter.out.persistence.entity.ProblemDocument.AuditEntryDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.ProblemDocument.CommentDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.ProblemDocument.ProblemPersistenceMapper;
-import io.micronaut.context.annotation.Property;
+import com.thinklab.kit.data.ServiceDatabase;
 import jakarta.inject.Singleton;
-import org.bson.codecs.configuration.CodecRegistries;
-import org.bson.codecs.configuration.CodecRegistry;
-import org.bson.codecs.pojo.PojoCodecProvider;
 import org.bson.conversions.Bson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,7 +25,6 @@ import reactor.core.publisher.Mono;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -43,7 +36,6 @@ import java.util.UUID;
 public class ProblemMongoRepositoryAdapter implements ProblemRepository {
 
     private static final Logger log = LoggerFactory.getLogger(ProblemMongoRepositoryAdapter.class);
-    static final String DEFAULT_DATABASE = "thinklab_it_problem_management_db";
     static final String COLLECTION_NAME = "problems";
     private static final String FIELD_ID = "_id";
     private static final String FIELD_ORGANISATION = "organisationId";
@@ -51,24 +43,14 @@ public class ProblemMongoRepositoryAdapter implements ProblemRepository {
     private static final String FIELD_UPDATED_AT = "updatedAt";
     private static final String FIELD_AUDIT_TRAIL = "auditTrail";
 
-    private static final CodecRegistry POJO_CODEC_REGISTRY = CodecRegistries.fromRegistries(
-            MongoClientSettings.getDefaultCodecRegistry(),
-            CodecRegistries.fromProviders(PojoCodecProvider.builder().automatic(true).build())
-    );
+    private final ServiceDatabase database;
 
-    private final MongoClient mongoClient;
-    private final String database;
-
-    public ProblemMongoRepositoryAdapter(MongoClient mongoClient, @Property(name = "mongodb.uri") String mongoUri) {
-        this.mongoClient = mongoClient;
-        String configured = new ConnectionString(Objects.requireNonNull(mongoUri, "mongodb.uri cannot be null.")).getDatabase();
-        this.database = configured != null ? configured : DEFAULT_DATABASE;
+    public ProblemMongoRepositoryAdapter(ServiceDatabase database) {
+        this.database = database;
     }
 
     private MongoCollection<ProblemDocument> getCollection() {
-        return mongoClient.getDatabase(database)
-                .getCollection(COLLECTION_NAME, ProblemDocument.class)
-                .withCodecRegistry(POJO_CODEC_REGISTRY);
+        return database.collection(COLLECTION_NAME, ProblemDocument.class);
     }
 
     @Override

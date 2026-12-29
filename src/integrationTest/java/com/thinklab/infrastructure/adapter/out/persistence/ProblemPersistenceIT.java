@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The Problem aggregate through its repository against a real MongoDB: the guarded save (a second writer from the same state loses),
  * tenant scoping, every collection filter (including "which problems explain this incident"), comments, and the four indexes
- * {@link com.thinklab.infrastructure.adapter.out.persistence.repository.ProblemIndexInitializer} creates at startup.
+ * the kit creates at startup.
  */
 @MicronautTest(packages = "com.thinklab", transactional = false)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

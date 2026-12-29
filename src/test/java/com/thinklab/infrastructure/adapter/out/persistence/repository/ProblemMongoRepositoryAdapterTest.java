@@ -15,6 +15,7 @@ import com.thinklab.domain.model.Problem.ProblemStatus;
 import com.thinklab.domain.repository.ProblemRepository.Filter;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.ProblemDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.ProblemDocument.ProblemPersistenceMapper;
+import com.thinklab.kit.data.ServiceDatabase;
 import org.bson.BsonObjectId;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -59,7 +60,7 @@ class ProblemMongoRepositoryAdapterTest {
         lenient().when(mongoClient.getDatabase("thinklab_it_problem_management_db")).thenReturn(mongoDatabase);
         lenient().when(mongoDatabase.getCollection("problems", ProblemDocument.class)).thenReturn(mongoCollection);
         lenient().when(mongoCollection.withCodecRegistry(any())).thenReturn(mongoCollection);
-        adapter = new ProblemMongoRepositoryAdapter(mongoClient, "mongodb://localhost:27017/thinklab_it_problem_management_db");
+        adapter = new ProblemMongoRepositoryAdapter(new ServiceDatabase(mongoClient, "mongodb://localhost:27017/thinklab_it_problem_management_db"));
         organisationId = UUID.randomUUID();
         problem = Problem.createNew(UUID.randomUUID(), organisationId, "Switch drops packets", "Intermittent", Priority.P2, Set.of(UUID.randomUUID()), null, null, "op-1");
     }
@@ -76,12 +77,11 @@ class ProblemMongoRepositoryAdapterTest {
     }
 
     @Test
-    @DisplayName("the database falls back to the service default when the URI has none")
-    void databaseFallback() {
-        ProblemMongoRepositoryAdapter fallback = new ProblemMongoRepositoryAdapter(mongoClient, "mongodb://localhost:27017");
+    @DisplayName("a create answers what it stored")
+    void createAnswersWhatItStored() {
         when(mongoCollection.insertOne(any(ProblemDocument.class))).thenReturn(Mono.just(InsertOneResult.acknowledged(new BsonObjectId(new ObjectId()))));
 
-        StepVerifier.create(fallback.create(problem)).expectNext(problem).verifyComplete();
+        StepVerifier.create(adapter.create(problem)).expectNext(problem).verifyComplete();
     }
 
     @Test
