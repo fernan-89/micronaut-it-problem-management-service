@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class ProblemMapperTest {
 
     @Test
-    @DisplayName("a request becomes a NEW problem, and the problem maps back with its links, comments and audit entries")
+    @DisplayName("a request becomes a NEW problem, and the problem maps back with its links, comments and audit entries, but one of a list comes without the comments")
     void mapping() {
         UUID incident = UUID.randomUUID();
         var request = new InitiateProblemRequest("Switch drops packets", "Intermittent", Priority.P2, Set.of(incident), null, null);
@@ -34,6 +34,7 @@ class ProblemMapperTest {
         assertEquals("P2", response.priority());
         assertEquals(Set.of(incident), response.relatedIncidentIds());
         assertEquals(1, response.comments().size());
+        assertNull(ProblemMapper.toListed(problem).comments());
         assertNull(ProblemMapper.toResponse(problem.getAuditTrail().get(0)).fromStatus());
         assertEquals("NEW", ProblemMapper.toResponse(problem.getAuditTrail().get(1)).fromStatus());
     }

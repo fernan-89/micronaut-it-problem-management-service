@@ -15,6 +15,9 @@ import com.thinklab.domain.model.Problem.ProblemStatus;
 import com.thinklab.domain.repository.ProblemRepository.Filter;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.ProblemDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.ProblemDocument.ProblemPersistenceMapper;
+import com.thinklab.kit.data.ServiceDatabase;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import org.bson.BsonObjectId;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -34,6 +37,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Answers.RETURNS_SELF;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
@@ -59,13 +63,13 @@ class ProblemMongoRepositoryAdapterTest {
         lenient().when(mongoClient.getDatabase("thinklab_it_problem_management_db")).thenReturn(mongoDatabase);
         lenient().when(mongoDatabase.getCollection("problems", ProblemDocument.class)).thenReturn(mongoCollection);
         lenient().when(mongoCollection.withCodecRegistry(any())).thenReturn(mongoCollection);
-        adapter = new ProblemMongoRepositoryAdapter(mongoClient, "mongodb://localhost:27017/thinklab_it_problem_management_db");
+        adapter = new ProblemMongoRepositoryAdapter(new ServiceDatabase(mongoClient, "mongodb://localhost:27017/thinklab_it_problem_management_db"));
         organisationId = UUID.randomUUID();
         problem = Problem.createNew(UUID.randomUUID(), organisationId, "Switch drops packets", "Intermittent", Priority.P2, Set.of(UUID.randomUUID()), null, null, "op-1");
     }
 
     private void finds(Problem... found) {
-        FindPublisher<ProblemDocument> publisher = mock(FindPublisher.class);
+        FindPublisher<ProblemDocument> publisher = mock(FindPublisher.class, RETURNS_SELF);
         when(mongoCollection.find(any(Bson.class))).thenReturn(publisher);
         lenient().when(publisher.first()).thenReturn(publisher);
         doAnswer(invocation -> {
@@ -76,12 +80,11 @@ class ProblemMongoRepositoryAdapterTest {
     }
 
     @Test
-    @DisplayName("the database falls back to the service default when the URI has none")
-    void databaseFallback() {
-        ProblemMongoRepositoryAdapter fallback = new ProblemMongoRepositoryAdapter(mongoClient, "mongodb://localhost:27017");
+    @DisplayName("a create answers what it stored")
+    void createAnswersWhatItStored() {
         when(mongoCollection.insertOne(any(ProblemDocument.class))).thenReturn(Mono.just(InsertOneResult.acknowledged(new BsonObjectId(new ObjectId()))));
 
-        StepVerifier.create(fallback.create(problem)).expectNext(problem).verifyComplete();
+        StepVerifier.create(adapter.create(problem)).expectNext(problem).verifyComplete();
     }
 
     @Test
@@ -98,8 +101,8 @@ class ProblemMongoRepositoryAdapterTest {
         finds(problem);
         UUID anyId = UUID.randomUUID();
 
-        StepVerifier.create(adapter.findAll(organisationId, new Filter(ProblemStatus.NEW, Priority.P2, anyId, anyId, anyId, true))).expectNextCount(1).verifyComplete();
-        StepVerifier.create(adapter.findAll(organisationId, new Filter(null, null, null, null, null, false))).expectNextCount(1).verifyComplete();
+        StepVerifier.create(adapter.findAll(organisationId, new Filter(ProblemStatus.NEW, Priority.P2, anyId, anyId, anyId, true), PageRequest.first()).flatMapIterable(Page::items)).expectNextCount(1).verifyComplete();
+        StepVerifier.create(adapter.findAll(organisationId, new Filter(null, null, null, null, null, false), PageRequest.first()).flatMapIterable(Page::items)).expectNextCount(1).verifyComplete();
 
         ArgumentCaptor<Bson> filter = ArgumentCaptor.forClass(Bson.class);
         verify(mongoCollection, times(2)).find(filter.capture());

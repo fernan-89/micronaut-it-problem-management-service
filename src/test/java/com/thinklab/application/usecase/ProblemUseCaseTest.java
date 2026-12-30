@@ -16,6 +16,8 @@ import com.thinklab.domain.model.Problem.ProblemStatus;
 import com.thinklab.domain.repository.ProblemRepository;
 import com.thinklab.domain.repository.ProblemRepository.Filter;
 import com.thinklab.kit.domain.HashServicePort;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,10 +25,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -100,15 +102,15 @@ class ProblemUseCaseTest {
     @Test
     @DisplayName("retrieve all passes every filter to the repository and is for staff")
     void retrieveAll() {
-        when(repository.findAll(eq(org), any(Filter.class))).thenReturn(Flux.just(problem(), problem()));
+        when(repository.findAll(eq(org), any(Filter.class), any())).thenReturn(Mono.just(new Page<>(List.of(problem(), problem()), null)));
         UUID anyId = UUID.randomUUID();
         RetrieveProblemsUseCase useCase = new RetrieveProblemsUseCase(repository);
 
-        StepVerifier.create(useCase.execute(org, ProblemStatus.NEW, Priority.P2, anyId, anyId, anyId, true, null)).expectNextCount(2).verifyComplete();
-        StepVerifier.create(useCase.execute(org, null, null, null, null, null, false, REQUESTER)).expectError(ProblemAccessDeniedException.class).verify();
+        StepVerifier.create(useCase.execute(org, ProblemStatus.NEW, Priority.P2, anyId, anyId, anyId, true, null, PageRequest.first()).flatMapIterable(Page::items)).expectNextCount(2).verifyComplete();
+        StepVerifier.create(useCase.execute(org, null, null, null, null, null, false, REQUESTER, PageRequest.first()).flatMapIterable(Page::items)).expectError(ProblemAccessDeniedException.class).verify();
 
         ArgumentCaptor<Filter> filter = ArgumentCaptor.forClass(Filter.class);
-        verify(repository).findAll(eq(org), filter.capture());
+        verify(repository).findAll(eq(org), filter.capture(), any());
         assertEquals(new Filter(ProblemStatus.NEW, Priority.P2, anyId, anyId, anyId, true), filter.getValue());
     }
 

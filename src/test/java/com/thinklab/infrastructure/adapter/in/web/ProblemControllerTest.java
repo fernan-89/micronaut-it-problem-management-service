@@ -22,6 +22,10 @@ import com.thinklab.application.usecase.RetrieveProblemsUseCase;
 import com.thinklab.application.usecase.UpdateProblemUseCase;
 import com.thinklab.domain.model.Problem.Priority;
 import com.thinklab.domain.model.Problem.ProblemStatus;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
+import io.micronaut.http.HttpRequest;
+import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +33,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
@@ -92,10 +95,10 @@ class ProblemControllerTest {
     void retrieve() {
         UUID anyId = UUID.randomUUID();
         when(retrieveProblemUseCase.execute(id, tenant, "ADMIN")).thenReturn(Mono.just(sample()));
-        when(retrieveProblemsUseCase.execute(tenant, ProblemStatus.NEW, Priority.P1, anyId, anyId, anyId, true, null)).thenReturn(Flux.just(sample(), sample()));
+        when(retrieveProblemsUseCase.execute(tenant, ProblemStatus.NEW, Priority.P1, anyId, anyId, anyId, true, null, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(sample(), sample()), null)));
 
         StepVerifier.create(controller.retrieveById(id, tenantHeader, "ADMIN")).assertNext(response -> assertEquals(HttpStatus.OK, response.getStatus())).verifyComplete();
-        StepVerifier.create(controller.retrieveAll(tenantHeader, null, ProblemStatus.NEW, Priority.P1, anyId, anyId, anyId, true)).assertNext(list -> assertEquals(2, list.size())).verifyComplete();
+        StepVerifier.create(controller.retrieveAll(HttpRequest.GET("/"), tenantHeader, null, ProblemStatus.NEW, Priority.P1, anyId, anyId, anyId, true, null, null).map(HttpResponse::body)).assertNext(list -> assertEquals(2, list.size())).verifyComplete();
     }
 
     @Test
