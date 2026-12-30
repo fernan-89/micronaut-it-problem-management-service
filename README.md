@@ -31,7 +31,7 @@ analyst, links to the incidents it explains, the changes that fix it and the ass
 |---|---|
 | initiate | `POST /it-problem-management/v1/initiate` `{"title":"Switch drops packets","description":"Intermittent, floor 3","priority":"P2","relatedIncidentIds":["<uuid>"],"relatedChangeIds":[],"affectedAssetIds":["<uuid>"]}` |
 | retrieve | `GET /it-problem-management/v1/{id}/retrieve` |
-| retrieve (collection) | `GET /it-problem-management/v1/retrieve?status=&priority=&assigneeId=&incidentId=&assetId=&openOnly=` |
+| retrieve (collection) | `GET /it-problem-management/v1/retrieve?status=&priority=&assigneeId=&incidentId=&assetId=&openOnly=`: comes in parts, newest first, 100 at a time and at most 500 with `limit`, the address of the next one in the `Link` header (kit ADR-018); the comments come with the item, not with the list |
 | update | `PUT /it-problem-management/v1/{id}/update` (title, description, priority and the three sets of links; while open) |
 | assignment/update | `PUT /it-problem-management/v1/{id}/assignment/update` `{"assigneeId":"<uuid>"}` |
 | analysis/update | `PUT /it-problem-management/v1/{id}/analysis/update` `{"rootCause":"Bad firmware","workaround":"Reboot weekly"}` (either one; while investigating or a known error) |

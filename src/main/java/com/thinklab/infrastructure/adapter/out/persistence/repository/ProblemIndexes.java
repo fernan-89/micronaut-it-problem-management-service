@@ -26,6 +26,7 @@ public class ProblemIndexes implements DeclaredIndexes {
                 new IndexModel(Indexes.ascending("organisationId", "relatedIncidentIds"),
                         new IndexOptions().name("organisationId_1_relatedIncidentIds_1")),
                 new IndexModel(Indexes.ascending("organisationId", "affectedAssetIds"),
-                        new IndexOptions().name("organisationId_1_affectedAssetIds_1")));
+                        new IndexOptions().name("organisationId_1_affectedAssetIds_1")),
+                ProblemMongoRepositoryAdapter.NEWEST_FIRST.index("organisationId"));
     }
 }

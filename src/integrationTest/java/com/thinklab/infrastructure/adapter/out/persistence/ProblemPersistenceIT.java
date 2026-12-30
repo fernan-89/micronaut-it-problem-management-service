@@ -1,5 +1,9 @@
 package com.thinklab.infrastructure.adapter.out.persistence;
 
+import java.util.stream.Stream;
+import java.time.Duration;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import com.thinklab.kit.test.Containers;
 import com.mongodb.reactivestreams.client.MongoClient;
 import com.thinklab.domain.exception.InvalidProblemStatusException;
@@ -62,7 +66,7 @@ class ProblemPersistenceIT implements TestPropertyProvider {
     }
 
     private List<Problem> list(UUID organisation, Filter filter) {
-        return problems.findAll(organisation, filter).collectList().block();
+        return problems.findAll(organisation, filter, PageRequest.first()).flatMapIterable(Page::items).collectList().block();
     }
 
     @Test
@@ -183,5 +187,21 @@ class ProblemPersistenceIT implements TestPropertyProvider {
         assertTrue(keys.contains(new Document("organisationId", 1).append("assigneeId", 1)));
         assertTrue(keys.contains(new Document("organisationId", 1).append("relatedIncidentIds", 1)));
         assertTrue(keys.contains(new Document("organisationId", 1).append("affectedAssetIds", 1)));
+    }
+
+    @Test
+    @DisplayName("the list comes in parts, newest first: what is created in between repeats nothing and leaves nothing out")
+    void problemsInParts() {
+        UUID organisation = UUID.randomUUID();
+        List<UUID> stored = Flux.range(0, 5).delayElements(Duration.ofMillis(5)).concatMap(i -> problems.create(newProblem(organisation, Priority.P3, null, null))).map(Problem::getId).collectList().block();
+
+        Page<Problem> first = problems.findAll(organisation, new Filter(null, null, null, null, null, false), PageRequest.of(2, null)).block();
+        problems.create(newProblem(organisation, Priority.P3, null, null)).block();
+        Page<Problem> second = problems.findAll(organisation, new Filter(null, null, null, null, null, false), PageRequest.of(2, first.next())).block();
+        Page<Problem> last = problems.findAll(organisation, new Filter(null, null, null, null, null, false), PageRequest.of(2, second.next())).block();
+
+        List<UUID> read = Stream.of(first, second, last).flatMap(part -> part.items().stream()).map(Problem::getId).toList();
+        assertEquals(stored.reversed(), read);
+        assertNull(last.next());
     }
 }

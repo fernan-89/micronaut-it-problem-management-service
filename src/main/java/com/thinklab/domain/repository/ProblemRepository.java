@@ -5,7 +5,8 @@ import com.thinklab.domain.model.Problem.Comment;
 import com.thinklab.domain.model.Problem.Priority;
 import com.thinklab.domain.model.Problem.ProblemAuditEntry;
 import com.thinklab.domain.model.Problem.ProblemStatus;
-import reactor.core.publisher.Flux;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import reactor.core.publisher.Mono;
 
 import java.util.UUID;
@@ -24,7 +25,8 @@ public interface ProblemRepository {
 
     Mono<Problem> findById(UUID id, UUID organisationId);
 
-    Flux<Problem> findAll(UUID organisationId, Filter filter);
+    /** One part of the list, newest first, without the audit trail and the comments of each. */
+    Mono<Page<Problem>> findAll(UUID organisationId, Filter filter, PageRequest part);
 
     /** Persists the state the problem reached with its audit entry; a lost race is {@link com.thinklab.domain.exception.InvalidProblemStatusException} (409, retry). */
     Mono<Void> save(Problem problem, ProblemStatus expectedStatus, ProblemAuditEntry auditEntry);
